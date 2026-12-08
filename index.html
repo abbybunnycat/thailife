@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>泰式12宮生命曲線｜กราฟชีวิต · THAI LIFE GRAPH</title>
+<style>
+  :root {
+    --bg-dark: #140c10;
+    --bg-card: #22141b;
+    --bg-input: #faf3e6;
+    --bg-parchment: #f8efd9;
+    --bg-parchment-deep: #efe1c2;
+    --gold-light: #f3d285;
+    --gold-main: #d8a948;
+    --gold-dark: #9e7322;
+    --border-gold: rgba(216, 169, 72, 0.45);
+    --text-light: #f6ebd9;
+    --text-muted: #cbb799;
+    --text-dark: #382315;
+    --crimson: #b8292f;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px 12px 48px;
+    background: radial-gradient(circle at top, #28161f 0%, var(--bg-dark) 75%);
+    color: var(--text-light);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  header.top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 4px 2px;
+  }
+
+  header.top-bar h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    background: linear-gradient(180deg, #fae2a3 0%, #d4a03e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .api-btn {
+    background: rgba(216, 169, 72, 0.14);
+    border: 1px solid var(--border-gold);
+    color: var(--gold-light);
+    font-size: 0.8rem;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s;
+  }
+  .api-btn:hover { background: rgba(216, 169, 72, 0.25); }
+  .api-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #777;
+  }
+  .api-dot.active { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+
+  .card-panel {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 20px 18px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .form-group {
+    margin-bottom: 15px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-dark);
+    border: 1.5px solid #d5c19c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.98rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold-main);
+    box-shadow: 0 0 0 3px rgba(216, 169, 72, 0.28);
+  }
+
+  .dob-row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 8px;
+  }
+  .dob-row input {
+    text-align: center;
+    font-weight: 600;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 68px;
+  }
+
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .num-btn {
+    min-height: 46px;
+    background: linear-gradient(180deg, #35202a 0%, #26161e 100%);
+    border: 1px solid rgba(216, 169, 72, 0.35);
+    border-radius: 10px;
+    color: var(--gold-light);
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s, background 0.15s, opacity 0.2s;
+  }
+  .num-btn:active:not(:disabled) { transform: scale(0.94); }
+  .num-btn:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+    background: #1a0f14;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .selected-slots {
+    margin-top: 10px;
+    background: rgba(15, 8, 11, 0.55);
+    border: 1px dashed var(--border-gold);
+    border-radius: 10px;
+    padding: 10px 8px;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+
+  .slot-item {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--gold-light);
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .slot-item.empty {
+    color: rgba(243, 210, 133, 0.28);
+    font-weight: 400;
+  }
+
+  .picker-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .sub-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(216, 169, 72, 0.35);
+    color: var(--text-light);
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.2s;
+  }
+  .sub-btn:hover { background: rgba(216, 169, 72, 0.16); }
+
+  .hint-text {
+    font-size: 0.78rem;
+    color: var(--gold-main);
+    line-height: 1.45;
+    margin: 12px 0 14px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ebd089 0%, #c89435 100%);
+    color: #241309;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(200, 148, 53, 0.35);
+    transition: transform 0.12s, filter 0.2s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .footer-note {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 12px;
+    opacity: 0.8;
+  }
+
+  .hidden { display: none !important; }
+
+  .back-btn {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-gold);
+    color: var(--gold-light);
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+
+  .parchment-card {
+    background: var(--bg-parchment);
+    color: var(--text-dark);
+    border: 2px solid var(--gold-main);
+    border-radius: 18px;
+    padding: 20px 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  }
+
+  .chart-header {
+    text-align: center;
+    border-bottom: 1.5px solid rgba(158, 115, 34, 0.28);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .thai-sub {
+    font-size: 0.78rem;
+    letter-spacing: 1.5px;
+    color: var(--gold-dark);
+    font-weight: 700;
+  }
+  .chart-header h2 {
+    margin: 4px 0;
+    font-size: 1.38rem;
+    color: #2d190c;
+    letter-spacing: 1px;
+  }
+  .chart-desc {
+    font-size: 0.78rem;
+    color: #78583c;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 10px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+  }
+  .meta-item span.k { color: #78583c; font-weight: 600; }
+  .meta-item span.v { color: #241309; font-weight: 700; }
+
+  .question-box {
+    background: var(--bg-parchment-deep);
+    border-left: 3.5px solid var(--gold-dark);
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+
+  .section-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #4a2c16;
+    margin: 14px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(158, 115, 34, 0.3);
+  }
+
+  .svg-wrapper {
+    background: #fffbf2;
+    border: 1px solid rgba(158, 115, 34, 0.35);
+    border-radius: 12px;
+    padding: 8px 4px 6px;
+    overflow: hidden;
+  }
+  svg#lifeChart {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .nine-box {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    border: 1px solid rgba(158, 115, 34, 0.45);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fffbf2;
+  }
+  .nine-cell {
+    text-align: center;
+    padding: 8px 2px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #2d190c;
+    border-right: 1px solid rgba(158, 115, 34, 0.25);
+  }
+  .nine-cell:last-child { border-right: none; }
+
+  .twelve-table {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border: 1px solid rgba(158, 115, 34, 0.45);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fffbf2;
+  }
+  .palace-cell {
+    text-align: center;
+    padding: 6px 2px;
+    border-right: 1px solid rgba(158, 115, 34, 0.25);
+    border-bottom: 1px solid rgba(158, 115, 34, 0.25);
+  }
+  .palace-cell:nth-child(6n) { border-right: none; }
+  .palace-cell:nth-child(n+7) { border-bottom: none; }
+  .p-idx { font-size: 0.68rem; color: #78583c; }
+  .p-name { font-size: 0.72rem; color: #4a2c16; font-weight: 600; }
+  .p-score {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--crimson);
+    margin-top: 1px;
+  }
+
+  .base-formula-note {
+    font-size: 0.72rem;
+    color: #78583c;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .tool-btn {
+    padding: 11px 10px;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1.5px solid var(--gold-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.15s;
+  }
+  .btn-copy { background: #2b1821; color: var(--gold-light); }
+  .btn-copy:hover { background: #3b222e; }
+  .btn-ai {
+    background: linear-gradient(180deg, #ebd089 0%, #c89435 100%);
+    color: #241309;
+    border: none;
+  }
+  .btn-ai:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .ai-panel {
+    margin-top: 14px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-gold);
+    border-radius: 16px;
+    padding: 16px;
+    color: var(--text-light);
+  }
+  .ai-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(216, 169, 72, 0.25);
+  }
+  .ai-panel-header h3 { margin: 0; font-size: 0.96rem; color: var(--gold-light); }
+  .ai-content {
+    font-size: 0.9rem;
+    line-height: 1.68;
+    color: #f3e7d3;
+    white-space: pre-wrap;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.76);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 400px;
+    background: #25151d;
+    border: 1.5px solid var(--gold-main);
+    border-radius: 16px;
+    padding: 18px;
+    color: var(--text-light);
+  }
+  .modal-box h3 { margin: 0 0 12px; color: var(--gold-light); font-size: 1.05rem; }
+  .modal-box p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin: 8px 0 14px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a0f14;
+    border: 1px solid var(--gold-main);
+    color: var(--gold-light);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="top-bar">
+    <h1>泰式12宮生命曲線</h1>
+    <button class="api-btn" id="openApiModalBtn" type="button">
+      <span class="api-dot" id="apiStatusDot"></span>
+      <span>AI 設定</span>
+    </button>
+  </header>
+
+  <section id="formView" class="card-panel">
+    <div class="form-group">
+      <label class="form-label" for="userName">姓名</label>
+      <input type="text" id="userName" placeholder="請輸入姓名或暱稱" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">西元出生日期</label>
+      <div class="dob-row">
+        <input type="number" id="birthYear" placeholder="年 (如 1976)" min="1900" max="2030">
+        <input type="number" id="birthMonth" placeholder="月 (1-12)" min="1" max="12">
+        <input type="number" id="birthDay" placeholder="日 (1-31)" min="1" max="31">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="birthPlace">出生地</label>
+      <input type="text" id="birthPlace" placeholder="例如：台北、桃園（選填）" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="topicSelect">詢問主題</label>
+      <select id="topicSelect">
+        <option value="">請選擇詢問主題</option>
+        <option value="綜合運勢">綜合運勢</option>
+        <option value="財運">財運</option>
+        <option value="事業">事業</option>
+        <option value="感情">感情</option>
+        <option value="貴人">貴人</option>
+        <option value="健康">健康</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="userQuestion">想問老師的問題</label>
+      <textarea id="userQuestion" placeholder="例如：未來三年運勢走向、今年適合轉職嗎…"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">依序選擇九個數字（點過的不能再選）</label>
+      <div class="num-grid" id="numGrid"></div>
+      <div class="selected-slots" id="selectedSlots"></div>
+      <div class="picker-actions">
+        <button type="button" class="sub-btn" id="undoBtn">退回上一個</button>
+        <button type="button" class="sub-btn" id="resetBtn">全部重選</button>
+      </div>
+    </div>
+
+    <div class="hint-text" id="validationHint">
+      請填好姓名、正確生日、詢問主題、老師問題，並依序選滿九個不重複數字。
+    </div>
+
+    <button type="button" class="primary-btn" id="generateBtn">查看我的專屬命盤</button>
+    <div class="footer-note">所有資料初始空白；每位客人都要重新填寫。</div>
+  </section>
+
+  <section id="resultView" class="hidden">
+    <button type="button" class="back-btn" id="backBtn">← 返回修改資料</button>
+
+    <div class="parchment-card">
+      <div class="chart-header">
+        <div class="thai-sub">กราฟชีวิต · THAI LIFE GRAPH</div>
+        <h2>泰式12宮生命曲線</h2>
+        <div class="chart-desc">個人專屬生命曲線 · 老師解讀與 AI 輔助版</div>
+      </div>
+
+      <div class="meta-grid" id="metaGrid"></div>
+      <div class="question-box" id="questionDisplay"></div>
+
+      <div class="section-title">十二宮紅線圖</div>
+      <div class="svg-wrapper">
+        <svg id="lifeChart" viewBox="0 0 420 235"></svg>
+      </div>
+
+      <div class="section-title">九宮選數</div>
+      <div class="nine-box" id="nineResultBox"></div>
+
+      <div class="section-title">十二宮計算分數</div>
+      <div class="twelve-table" id="twelveTable"></div>
+
+      <div class="base-formula-note" id="formulaNote"></div>
+    </div>
+
+    <div class="action-bar">
+      <button type="button" class="tool-btn btn-copy" id="copyPromptBtn">📋 複製命盤給 AI 解析</button>
+      <button type="button" class="tool-btn btn-ai" id="askAiBtn">✨ 內建 AI 老師解盤</button>
+    </div>
+
+    <div id="aiResultPanel" class="ai-panel hidden">
+      <div class="ai-panel-header">
+        <h3>🔮 AI 泰式命理老師解析</h3>
+        <button type="button" class="sub-btn" style="padding:4px 9px;font-size:0.75rem;" id="copyAiResultBtn">複製解析</button>
+      </div>
+      <div class="ai-content" id="aiOutputText"></div>
+    </div>
+  </section>
+</div>
+
+<div id="apiModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3>🔑 設定 AI 解盤 API Key</h3>
+    <div class="form-group">
+      <label class="form-label" for="aiProvider">選擇服務商</label>
+      <select id="aiProvider">
+        <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+        <option value="groq">Groq (llama-3.3-70b-versatile)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="apiKeyInput">API Key</label>
+      <input type="text" id="apiKeyInput" placeholder="貼上你的 API Key（僅存於本機瀏覽器）">
+    </div>
+    <p>
+      API Key 只會儲存在你自己的瀏覽器（localStorage），不會上傳任何伺服器。若不填寫 Key，依然可以使用「複製命盤給 AI 解析」一鍵貼到 ChatGPT / Gemini 對話框！
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="sub-btn" id="clearApiBtn">清除 Key</button>
+      <button type="button" class="sub-btn" id="closeModalBtn">取消</button>
+      <button type="button" class="primary-btn" style="width:auto;padding:8px 16px;font-size:0.88rem;" id="saveApiBtn">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">已複製到剪貼簿</div>
+
+<script>
+(function() {
+  const PALACES = [
+    "本命", "財富", "朋友", "家庭", "部屬", "阻礙",
+    "婚姻", "健康", "幸福", "事業", "機遇", "損耗"
+  ];
+  const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  const ZODIACS = ["鼠", "牛", "虎", "兔", "龍", "蛇", "馬", "羊", "猴", "雞", "狗", "豬"];
+
+  let selectedNumbers = [];
+  let currentReadingData = null;
+
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage ? window.localStorage.getItem(key) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, val);
+    } catch (e) {}
+  }
+
+  function safeStorageRemove(key) {
+    try {
+      if (window.localStorage) window.localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  function initApp() {
+    const numGrid = document.getElementById("numGrid");
+    const selectedSlots = document.getElementById("selectedSlots");
+    const undoBtn = document.getElementById("undoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const generateBtn = document.getElementById("generateBtn");
+    const backBtn = document.getElementById("backBtn");
+    const formView = document.getElementById("formView");
+    const resultView = document.getElementById("resultView");
+
+    if (!numGrid || !selectedSlots) return;
+
+    function renderPickerState() {
+      const btns = numGrid.querySelectorAll(".num-btn");
+      btns.forEach(btn => {
+        const n = Number(btn.getAttribute("data-num"));
+        btn.disabled = selectedNumbers.indexOf(n) !== -1 || selectedNumbers.length >= 9;
+      });
+
+      selectedSlots.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const div = document.createElement("div");
+        if (i < selectedNumbers.length) {
+          div.className = "slot-item";
+          div.textContent = String(selectedNumbers[i]);
+        } else {
+          div.className = "slot-item empty";
+          div.textContent = "○";
+        }
+        selectedSlots.appendChild(div);
+      }
+    }
+
+    function selectNumber(num) {
+      if (selectedNumbers.length >= 9 || selectedNumbers.indexOf(num) !== -1) return;
+      selectedNumbers.push(num);
+      renderPickerState();
+    }
+
+    numGrid.innerHTML = "";
+    for (let i = 0; i <= 9; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "num-btn";
+      btn.textContent = String(i);
+      btn.setAttribute("data-num", String(i));
+      btn.addEventListener("click", function(e) {
+        e.preventDefault();
+        selectNumber(i);
+      });
+      numGrid.appendChild(btn);
+    }
+    renderPickerState();
+
+    if (undoBtn) {
+      undoBtn.addEventListener("click", function() {
+        if (selectedNumbers.length > 0) {
+          selectedNumbers.pop();
+          renderPickerState();
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function() {
+        selectedNumbers = [];
+        renderPickerState();
+      });
+    }
+
+    function calculateThaiGraph(year, month, day) {
+      const dateObj = new Date(year, month - 1, day);
+      const dayOfWeek = dateObj.getDay();
+      const weekdayNum = dayOfWeek + 1;
+      const weekdayStr = WEEKDAYS_ZH[dayOfWeek];
+
+      let thaiMonth = month;
+      try {
+        const lunarStr = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { month: "numeric" }).format(dateObj);
+        const parsed = parseInt(lunarStr.replace(/[^0-9]/g, ""), 10);
+        if (!isNaN(parsed) && parsed >= 1 && parsed <= 12) {
+          thaiMonth = parsed;
+        }
+      } catch (e) {
+        thaiMonth = month;
+      }
+
+      let zodiacIdx = (year - 1900) % 12;
+      if (zodiacIdx < 0) zodiacIdx += 12;
+      const zodiacNum = zodiacIdx + 1;
+      const zodiacStr = ZODIACS[zodiacIdx];
+
+      const scores = [];
+      for (let i = 0; i < 12; i++) {
+        const dVal = ((weekdayNum - 1 + i) % 7) + 1;
+        const mVal = ((thaiMonth - 1 + i) % 12) + 1;
+        const yVal = ((zodiacNum - 1 + i) % 12) + 1;
+        const sum = (dVal + mVal + yVal) % 12;
+        scores.push(sum === 0 ? 12 : sum);
+      }
+
+      return {
+        weekdayNum,
+        weekdayStr,
+        thaiMonth,
+        zodiacNum,
+        zodiacStr,
+        scores
+      };
+    }
+
+    function renderSvgChart(scores) {
+      const svg = document.getElementById("lifeChart");
+      if (!svg) return;
+      const width = 420;
+      const height = 235;
+      const padL = 28;
+      const padR = 16;
+      const padT = 16;
+      const padB = 34;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      let html = "";
+      for (let score = 1; score <= 12; score++) {
+        const y = padT + plotH - ((score - 1) / 11) * plotH;
+        html += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e6d6b8" stroke-width="1" />`;
+        html += `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#78583c" font-weight="600">${score}</text>`;
+      }
+
+      const points = [];
+      for (let i = 0; i < 12; i++) {
+        const x = padL + (i / 11) * plotW;
+        const y = padT + plotH - ((scores[i] - 1) / 11) * plotH;
+        points.push({ x, y, score: scores[i] });
+
+        html += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#efe2c8" stroke-width="1" />`;
+        html += `<text x="${x.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" font-size="9" fill="#5e4128" font-weight="700">${i + 1}</text>`;
+        html += `<text x="${x.toFixed(1)}" y="${padT + plotH + 26}" text-anchor="middle" font-size="9.5" fill="#382315" font-weight="700">${PALACES[i]}</text>`;
+      }
+
+      const polyPts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      html += `<polyline fill="none" stroke="#b8292f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyPts}" />`;
+
+      points.forEach(p => {
+        html += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#b8292f" stroke="#fffbf2" stroke-width="1.3" />`; });  svg.innerHTML = html; }  if (generateBtn) { generateBtn.addEventListener("click", function() { const name = document.getElementById("userName").value.trim(); const year = parseInt(document.getElementById("birthYear").value, 10); const month = parseInt(document.getElementById("birthMonth").value, 10); const day = parseInt(document.getElementById("birthDay").value, 10); const place = document.getElementById("birthPlace").value.trim() \vert{}\vert{} "未填寫"; const topic = document.getElementById("topicSelect").value; const question = document.getElementById("userQuestion").value.trim();  if (!name \vert{}\vert{} !year \vert{}\vert{} !month \vert{}\vert{} !day \vert{}\vert{} month < 1 \vert{}\vert{} month > 12 \vert{}\vert{} day < 1 \vert{}\vert{} day > 31 \vert{}\vert{} !topic \vert{}\vert{} !question \vert{}\vert{} selectedNumbers.length < 9) { showToast("⚠️ 請完整填寫所有欄位並選滿 9 個數字！"); return; }  const dobStr = `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
+        const calc = calculateThaiGraph(year, month, day);
+
+        currentReadingData = {
+          name,
+          dobStr,
+          place,
+          topic,
+          question,
+          selectedNumbers: selectedNumbers.slice(),
+          ...calc
+        };
+
+        document.getElementById("metaGrid").innerHTML = `
+          <div class="meta-item"><span class="k">姓名：</span><span class="v">${escapeHtml(name)}</span></div>
