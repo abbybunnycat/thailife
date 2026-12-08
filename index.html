@@ -72,7 +72,6 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    transition: all 0.2s;
   }
   .api-btn:hover { background: rgba(216, 169, 72, 0.25); }
   .api-dot {
@@ -117,7 +116,6 @@
     font-size: 0.98rem;
     font-family: inherit;
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
   }
 
   input:focus, select:focus, textarea:focus {
@@ -150,18 +148,17 @@
   .num-btn {
     min-height: 46px;
     background: linear-gradient(180deg, #35202a 0%, #26161e 100%);
-    border: 1px solid rgba(216, 169, 72, 0.35);
+    border: 1px solid rgba(216, 169, 72, 0.45);
     border-radius: 10px;
     color: var(--gold-light);
     font-size: 1.15rem;
     font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform 0.1s, background 0.15s, opacity 0.2s;
   }
   .num-btn:active:not(:disabled) { transform: scale(0.94); }
   .num-btn:disabled {
-    opacity: 0.28;
+    opacity: 0.25;
     cursor: not-allowed;
     background: #1a0f14;
     border-color: rgba(255, 255, 255, 0.08);
@@ -189,7 +186,7 @@
     justify-content: center;
   }
   .slot-item.empty {
-    color: rgba(243, 210, 133, 0.28);
+    color: rgba(243, 210, 133, 0.32);
     font-weight: 400;
   }
 
@@ -209,7 +206,6 @@
     font-size: 0.85rem;
     cursor: pointer;
     touch-action: manipulation;
-    transition: background 0.2s;
   }
   .sub-btn:hover { background: rgba(216, 169, 72, 0.16); }
 
@@ -232,7 +228,6 @@
     letter-spacing: 1px;
     cursor: pointer;
     box-shadow: 0 6px 18px rgba(200, 148, 53, 0.35);
-    transition: transform 0.12s, filter 0.2s;
   }
   .primary-btn:active { transform: scale(0.98); }
   .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -409,7 +404,6 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    transition: all 0.15s;
   }
   .btn-copy { background: #2b1821; color: var(--gold-light); }
   .btn-copy:hover { background: #3b222e; }
@@ -539,8 +533,29 @@
 
     <div class="form-group">
       <label class="form-label">依序選擇九個數字（點過的不能再選）</label>
-      <div class="num-grid" id="numGrid"></div>
-      <div class="selected-slots" id="selectedSlots"></div>
+      <div class="num-grid" id="numGrid">
+        <button type="button" class="num-btn" data-num="0">0</button>
+        <button type="button" class="num-btn" data-num="1">1</button>
+        <button type="button" class="num-btn" data-num="2">2</button>
+        <button type="button" class="num-btn" data-num="3">3</button>
+        <button type="button" class="num-btn" data-num="4">4</button>
+        <button type="button" class="num-btn" data-num="5">5</button>
+        <button type="button" class="num-btn" data-num="6">6</button>
+        <button type="button" class="num-btn" data-num="7">7</button>
+        <button type="button" class="num-btn" data-num="8">8</button>
+        <button type="button" class="num-btn" data-num="9">9</button>
+      </div>
+      <div class="selected-slots" id="selectedSlots">
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+        <div class="slot-item empty">○</div>
+      </div>
       <div class="picker-actions">
         <button type="button" class="sub-btn" id="undoBtn">退回上一個</button>
         <button type="button" class="sub-btn" id="resetBtn">全部重選</button>
@@ -626,15 +641,15 @@
 
 <script>
 (function() {
-  const PALACES = [
+  var PALACES = [
     "本命", "財富", "朋友", "家庭", "部屬", "阻礙",
     "婚姻", "健康", "幸福", "事業", "機遇", "損耗"
   ];
-  const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-  const ZODIACS = ["鼠", "牛", "虎", "兔", "龍", "蛇", "馬", "羊", "猴", "雞", "狗", "豬"];
+  var WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  var ZODIACS = ["鼠", "牛", "虎", "兔", "龍", "蛇", "馬", "羊", "猴", "雞", "狗", "豬"];
 
-  let selectedNumbers = [];
-  let currentReadingData = null;
+  var selectedNumbers = [];
+  var currentReadingData = null;
 
   function safeStorageGet(key) {
     try {
@@ -656,59 +671,196 @@
     } catch (e) {}
   }
 
-  function initApp() {
-    const numGrid = document.getElementById("numGrid");
-    const selectedSlots = document.getElementById("selectedSlots");
-    const undoBtn = document.getElementById("undoBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const generateBtn = document.getElementById("generateBtn");
-    const backBtn = document.getElementById("backBtn");
-    const formView = document.getElementById("formView");
-    const resultView = document.getElementById("resultView");
-
+  function renderPickerState() {
+    var numGrid = document.getElementById("numGrid");
+    var selectedSlots = document.getElementById("selectedSlots");
     if (!numGrid || !selectedSlots) return;
 
-    function renderPickerState() {
-      const btns = numGrid.querySelectorAll(".num-btn");
-      btns.forEach(btn => {
-        const n = Number(btn.getAttribute("data-num"));
-        btn.disabled = selectedNumbers.indexOf(n) !== -1 || selectedNumbers.length >= 9;
-      });
+    var btns = numGrid.querySelectorAll(".num-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var n = Number(btns[i].getAttribute("data-num"));
+      btns[i].disabled = selectedNumbers.indexOf(n) !== -1 || selectedNumbers.length >= 9;
+    }
 
-      selectedSlots.innerHTML = "";
-      for (let i = 0; i < 9; i++) {
-        const div = document.createElement("div");
-        if (i < selectedNumbers.length) {
-          div.className = "slot-item";
-          div.textContent = String(selectedNumbers[i]);
-        } else {
-          div.className = "slot-item empty";
-          div.textContent = "○";
-        }
-        selectedSlots.appendChild(div);
+    var slotsHtml = "";
+    for (var j = 0; j < 9; j++) {
+      if (j < selectedNumbers.length) {
+        slotsHtml += '<div class="slot-item">' + selectedNumbers[j] + "</div>";
+      } else {
+        slotsHtml += '<div class="slot-item empty">○</div>';
       }
     }
+    selectedSlots.innerHTML = slotsHtml;
+  }
 
-    function selectNumber(num) {
-      if (selectedNumbers.length >= 9 || selectedNumbers.indexOf(num) !== -1) return;
-      selectedNumbers.push(num);
-      renderPickerState();
+  function calculateThaiGraph(year, month, day) {
+    var dateObj = new Date(year, month - 1, day);
+    var dayOfWeek = dateObj.getDay();
+    var weekdayNum = dayOfWeek + 1;
+    var weekdayStr = WEEKDAYS_ZH[dayOfWeek];
+
+    var thaiMonth = month;
+    try {
+      var lunarStr = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { month: "numeric" }).format(dateObj);
+      var parsed = parseInt(lunarStr.replace(/[^0-9]/g, ""), 10);
+      if (!isNaN(parsed) && parsed >= 1 && parsed <= 12) {
+        thaiMonth = parsed;
+      }
+    } catch (e) {
+      thaiMonth = month;
     }
 
-    numGrid.innerHTML = "";
-    for (let i = 0; i <= 9; i++) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "num-btn";
-      btn.textContent = String(i);
-      btn.setAttribute("data-num", String(i));
-      btn.addEventListener("click", function(e) {
-        e.preventDefault();
-        selectNumber(i);
+    var zodiacIdx = (year - 1900) % 12;
+    if (zodiacIdx < 0) zodiacIdx += 12;
+    var zodiacNum = zodiacIdx + 1;
+    var zodiacStr = ZODIACS[zodiacIdx];
+
+    var scores = [];
+    for (var i = 0; i < 12; i++) {
+      var dVal = ((weekdayNum - 1 + i) % 7) + 1;
+      var mVal = ((thaiMonth - 1 + i) % 12) + 1;
+      var yVal = ((zodiacNum - 1 + i) % 12) + 1;
+      var sum = (dVal + mVal + yVal) % 12;
+      scores.push(sum === 0 ? 12 : sum);
+    }
+
+    return {
+      weekdayNum: weekdayNum,
+      weekdayStr: weekdayStr,
+      thaiMonth: thaiMonth,
+      zodiacNum: zodiacNum,
+      zodiacStr: zodiacStr,
+      scores: scores
+    };
+  }
+
+  function renderSvgChart(scores) {
+    var svg = document.getElementById("lifeChart");
+    if (!svg) return;
+    var width = 420;
+    var height = 235;
+    var padL = 28;
+    var padR = 16;
+    var padT = 16;
+    var padB = 34;
+    var plotW = width - padL - padR;
+    var plotH = height - padT - padB;
+
+    var html = "";
+    for (var score = 1; score <= 12; score++) {
+      var y = padT + plotH - ((score - 1) / 11) * plotH;
+      html += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (width - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e6d6b8" stroke-width="1" />';
+      html += '<text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" fill="#78583c" font-weight="600">' + score + "</text>";
+    }
+
+    var points = [];
+    for (var i = 0; i < 12; i++) {
+      var x = padL + (i / 11) * plotW;
+      var py = padT + plotH - ((scores[i] - 1) / 11) * plotH;
+      points.push({ x: x, y: py, score: scores[i] });
+
+      html += '<line x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#efe2c8" stroke-width="1" />';
+      html += '<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="9" fill="#5e4128" font-weight="700">' + (i + 1) + "</text>";
+      html += '<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 26) + '" text-anchor="middle" font-size="9.5" fill="#382315" font-weight="700">' + PALACES[i] + "</text>";
+    }
+
+    var polyPts = points.map(function(p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+    html += '<polyline fill="none" stroke="#b8292f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="' + polyPts + '" />';
+
+    for (var k = 0; k < points.length; k++) {
+      html += '<circle cx="' + points[k].x.toFixed(1) + '" cy="' + points[k].y.toFixed(1) + '" r="4.2" fill="#b8292f" stroke="#fffbf2" stroke-width="1.3" />';
+    }
+
+    svg.innerHTML = html;
+  }
+
+  function buildAiPrompt(data) {
+    var palaceList = data.scores
+      .map(function(s, i) { return (i + 1) + "." + PALACES[i] + "：" + s + "分"; })
+      .join("、");
+
+    var highPalaces = data.scores
+      .map(function(s, i) { return { name: PALACES[i], score: s }; })
+      .filter(function(p) { return p.score >= 10; })
+      .map(function(p) { return p.name + "(" + p.score + "分)"; })
+      .join("、") || "無（最高9分）";
+
+    var lowPalaces = data.scores
+      .map(function(s, i) { return { name: PALACES[i], score: s }; })
+      .filter(function(p) { return p.score <= 3; })
+      .map(function(p) { return p.name + "(" + p.score + "分)"; })
+      .join("、") || "無（最低4分以上）";
+
+    return "請你扮演一位精通泰國傳統命理「泰式十二宮生命曲線（กราฟชีวิต / Thai Life Graph）」與靈動數起卦的資深占卜師，用溫暖、直白、不講空泛雞湯、具體務實的語氣，為以下問卜者解析命盤：\n\n" +
+      "【問卜者基本資料】\n" +
+      "- 姓名：" + data.name + "\n" +
+      "- 西元生日：" + data.dobStr + "（" + data.weekdayStr + "／泰曆" + data.thaiMonth + "月／生肖" + data.zodiacStr + "）\n" +
+      "- 出生地：" + data.place + "\n" +
+      "- 詢問主題：" + data.topic + "\n" +
+      "- 想問的問題：" + data.question + "\n\n" +
+      "【泰式十二宮生命曲線分數（滿分12分，1分為低谷）】\n" +
+      "- 完整十二宮：" + palaceList + "\n" +
+      "- 能量高峰宮位（10分以上）：" + highPalaces + "\n" +
+      "- 能量低谷警示宮位（3分以下）：" + lowPalaces + "\n\n" +
+      "【當下起卦：九宮選數順序（0~9依序選出9數）】\n" +
+      "- 靈動數序列：" + data.selectedNumbers.join(" → ") + "\n" +
+      "（第1數「" + data.selectedNumbers[0] + "」代表起心動念與現況主因，第5數「" + data.selectedNumbers[4] + "」代表核心轉折，第9數「" + data.selectedNumbers[8] + "」代表最終趨勢與結果）\n\n" +
+      "【請依以下架構提供解析】\n" +
+      "1. **命盤底氣總覽**：結合本命宮與整體紅線起伏，點出此人的核心特質與目前能量高低落差。\n" +
+      "2. **針對「" + data.topic + "」與問題的深度解答**：直接回應「" + data.question + "」，點出哪些高分宮位是神隊友、哪些低分宮位需要避坑。\n" +
+      "3. **九宮靈動數的當下啟示**：解讀「" + data.selectedNumbers[0] + " → " + data.selectedNumbers[4] + " → " + data.selectedNumbers[8] + "」這組數字流向傳達的行動訊號。\n" +
+      "4. **給問卜者的具體行動建議**：列出 2～3 點可立刻執行的趨吉避凶做法。";
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function(m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("✅ 已複製到剪貼簿！");
+  }
+
+  var toastTimer;
+  function showToast(msg) {
+    var t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { t.classList.remove("show"); }, 2600);
+  }
+
+  function initApp() {
+    var numGrid = document.getElementById("numGrid");
+    var undoBtn = document.getElementById("undoBtn");
+    var resetBtn = document.getElementById("resetBtn");
+    var generateBtn = document.getElementById("generateBtn");
+    var backBtn = document.getElementById("backBtn");
+    var formView = document.getElementById("formView");
+    var resultView = document.getElementById("resultView");
+
+    if (numGrid) {
+      numGrid.addEventListener("click", function(e) {
+        var target = e.target;
+        while (target && target !== numGrid && !target.classList.contains("num-btn")) {
+          target = target.parentNode;
+        }
+        if (!target || target === numGrid || target.disabled) return;
+        var num = Number(target.getAttribute("data-num"));
+        if (selectedNumbers.length < 9 && selectedNumbers.indexOf(num) === -1) {
+          selectedNumbers.push(num);
+          renderPickerState();
+        }
       });
-      numGrid.appendChild(btn);
     }
-    renderPickerState();
 
     if (undoBtn) {
       undoBtn.addEventListener("click", function() {
@@ -726,93 +878,215 @@
       });
     }
 
-    function calculateThaiGraph(year, month, day) {
-      const dateObj = new Date(year, month - 1, day);
-      const dayOfWeek = dateObj.getDay();
-      const weekdayNum = dayOfWeek + 1;
-      const weekdayStr = WEEKDAYS_ZH[dayOfWeek];
+    if (generateBtn) {
+      generateBtn.addEventListener("click", function() {
+        var name = document.getElementById("userName").value.trim();
+        var year = parseInt(document.getElementById("birthYear").value, 10);
+        var month = parseInt(document.getElementById("birthMonth").value, 10);
+        var day = parseInt(document.getElementById("birthDay").value, 10);
+        var place = document.getElementById("birthPlace").value.trim() || "未填寫";
+        var topic = document.getElementById("topicSelect").value;
+        var question = document.getElementById("userQuestion").value.trim();
 
-      let thaiMonth = month;
-      try {
-        const lunarStr = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { month: "numeric" }).format(dateObj);
-        const parsed = parseInt(lunarStr.replace(/[^0-9]/g, ""), 10);
-        if (!isNaN(parsed) && parsed >= 1 && parsed <= 12) {
-          thaiMonth = parsed;
+        if (!name || !year || !month || !day || month < 1 || month > 12 || day < 1 || day > 31 || !topic || !question || selectedNumbers.length < 9) {
+          showToast("⚠️ 請完整填寫所有欄位並選滿 9 個數字！");
+          return;
         }
-      } catch (e) {
-        thaiMonth = month;
-      }
 
-      let zodiacIdx = (year - 1900) % 12;
-      if (zodiacIdx < 0) zodiacIdx += 12;
-      const zodiacNum = zodiacIdx + 1;
-      const zodiacStr = ZODIACS[zodiacIdx];
-
-      const scores = [];
-      for (let i = 0; i < 12; i++) {
-        const dVal = ((weekdayNum - 1 + i) % 7) + 1;
-        const mVal = ((thaiMonth - 1 + i) % 12) + 1;
-        const yVal = ((zodiacNum - 1 + i) % 12) + 1;
-        const sum = (dVal + mVal + yVal) % 12;
-        scores.push(sum === 0 ? 12 : sum);
-      }
-
-      return {
-        weekdayNum,
-        weekdayStr,
-        thaiMonth,
-        zodiacNum,
-        zodiacStr,
-        scores
-      };
-    }
-
-    function renderSvgChart(scores) {
-      const svg = document.getElementById("lifeChart");
-      if (!svg) return;
-      const width = 420;
-      const height = 235;
-      const padL = 28;
-      const padR = 16;
-      const padT = 16;
-      const padB = 34;
-      const plotW = width - padL - padR;
-      const plotH = height - padT - padB;
-
-      let html = "";
-      for (let score = 1; score <= 12; score++) {
-        const y = padT + plotH - ((score - 1) / 11) * plotH;
-        html += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e6d6b8" stroke-width="1" />`;
-        html += `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#78583c" font-weight="600">${score}</text>`;
-      }
-
-      const points = [];
-      for (let i = 0; i < 12; i++) {
-        const x = padL + (i / 11) * plotW;
-        const y = padT + plotH - ((scores[i] - 1) / 11) * plotH;
-        points.push({ x, y, score: scores[i] });
-
-        html += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#efe2c8" stroke-width="1" />`;
-        html += `<text x="${x.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" font-size="9" fill="#5e4128" font-weight="700">${i + 1}</text>`;
-        html += `<text x="${x.toFixed(1)}" y="${padT + plotH + 26}" text-anchor="middle" font-size="9.5" fill="#382315" font-weight="700">${PALACES[i]}</text>`;
-      }
-
-      const polyPts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-      html += `<polyline fill="none" stroke="#b8292f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyPts}" />`;
-
-      points.forEach(p => {
-        html += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#b8292f" stroke="#fffbf2" stroke-width="1.3" />`; });  svg.innerHTML = html; }  if (generateBtn) { generateBtn.addEventListener("click", function() { const name = document.getElementById("userName").value.trim(); const year = parseInt(document.getElementById("birthYear").value, 10); const month = parseInt(document.getElementById("birthMonth").value, 10); const day = parseInt(document.getElementById("birthDay").value, 10); const place = document.getElementById("birthPlace").value.trim() \vert{}\vert{} "未填寫"; const topic = document.getElementById("topicSelect").value; const question = document.getElementById("userQuestion").value.trim();  if (!name \vert{}\vert{} !year \vert{}\vert{} !month \vert{}\vert{} !day \vert{}\vert{} month < 1 \vert{}\vert{} month > 12 \vert{}\vert{} day < 1 \vert{}\vert{} day > 31 \vert{}\vert{} !topic \vert{}\vert{} !question \vert{}\vert{} selectedNumbers.length < 9) { showToast("⚠️ 請完整填寫所有欄位並選滿 9 個數字！"); return; }  const dobStr = `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
-        const calc = calculateThaiGraph(year, month, day);
+        var dobStr = year + "/" + String(month).padStart(2, "0") + "/" + String(day).padStart(2, "0");
+        var calc = calculateThaiGraph(year, month, day);
 
         currentReadingData = {
-          name,
-          dobStr,
-          place,
-          topic,
-          question,
+          name: name,
+          dobStr: dobStr,
+          place: place,
+          topic: topic,
+          question: question,
           selectedNumbers: selectedNumbers.slice(),
-          ...calc
+          weekdayNum: calc.weekdayNum,
+          weekdayStr: calc.weekdayStr,
+          thaiMonth: calc.thaiMonth,
+          zodiacNum: calc.zodiacNum,
+          zodiacStr: calc.zodiacStr,
+          scores: calc.scores
         };
 
-        document.getElementById("metaGrid").innerHTML = `
-          <div class="meta-item"><span class="k">姓名：</span><span class="v">${escapeHtml(name)}</span></div>
+        document.getElementById("metaGrid").innerHTML =
+          '<div class="meta-item"><span class="k">姓名：</span><span class="v">' + escapeHtml(name) + "</span></div>" +
+          '<div class="meta-item"><span class="k">西元生日：</span><span class="v">' + dobStr + "</span></div>" +
+          '<div class="meta-item"><span class="k">出生星期：</span><span class="v">' + calc.weekdayStr + "</span></div>" +
+          '<div class="meta-item"><span class="k">出生地：</span><span class="v">' + escapeHtml(place) + "</span></div>" +
+          '<div class="meta-item"><span class="k">詢問主題：</span><span class="v">' + escapeHtml(topic) + "</span></div>" +
+          '<div class="meta-item"><span class="k">泰曆月：</span><span class="v">' + calc.thaiMonth + "月</span></div>" +
+          '<div class="meta-item"><span class="k">生肖：</span><span class="v">' + calc.zodiacStr + "</span></div>";
+
+        document.getElementById("questionDisplay").innerHTML = "<strong>想問老師的問題：</strong>" + escapeHtml(question);
+
+        renderSvgChart(calc.scores);
+
+        document.getElementById("nineResultBox").innerHTML = selectedNumbers
+          .map(function(n) { return '<div class="nine-cell">' + n + "</div>"; })
+          .join("");
+
+        document.getElementById("twelveTable").innerHTML = calc.scores
+          .map(function(sc, idx) {
+            return '<div class="palace-cell">' +
+              '<div class="p-idx">' + (idx + 1) + "</div>" +
+              '<div class="p-name">' + PALACES[idx] + "</div>" +
+              '<div class="p-score">' + sc + "</div>" +
+              "</div>";
+          }).join("");
+
+        document.getElementById("formulaNote").textContent =
+          "星期起始數 " + calc.weekdayNum + " ｜ 估算泰曆月 " + calc.thaiMonth + " ｜ 估算生肖數 " + calc.zodiacNum;
+
+        document.getElementById("aiResultPanel").classList.add("hidden");
+        formView.classList.add("hidden");
+        resultView.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    if (backBtn) {
+      backBtn.addEventListener("click", function() {
+        resultView.classList.add("hidden");
+        formView.classList.remove("hidden");
+      });
+    }
+
+    document.getElementById("copyPromptBtn").addEventListener("click", function() {
+      if (!currentReadingData) return;
+      var promptText = buildAiPrompt(currentReadingData);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(promptText).then(function() {
+          showToast("✅ 已複製完整命盤與提問詞，可直接貼給 ChatGPT / Gemini！");
+        }).catch(function() {
+          fallbackCopy(promptText);
+        });
+      } else {
+        fallbackCopy(promptText);
+      }
+    });
+
+    document.getElementById("askAiBtn").addEventListener("click", async function() {
+      if (!currentReadingData) return;
+      var provider = safeStorageGet("thai_graph_provider") || "gemini";
+      var apiKey = (safeStorageGet("thai_graph_apikey") || "").trim();
+
+      if (!apiKey) {
+        showToast("🔑 請先點右上角「AI 設定」填入 API Key，或直接用左邊複製按鈕！");
+        openApiModal();
+        return;
+      }
+
+      var aiPanel = document.getElementById("aiResultPanel");
+      var aiOutput = document.getElementById("aiOutputText");
+      var askBtn = document.getElementById("askAiBtn");
+
+      aiPanel.classList.remove("hidden");
+      aiOutput.textContent = "🔮 老師正在推演十二宮紅線與九宮靈動數，請稍候…";
+      askBtn.disabled = true;
+      aiPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      var prompt = buildAiPrompt(currentReadingData);
+
+      try {
+        var replyText = "";
+        if (provider === "gemini") {
+          var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          });
+          var json = await res.json();
+          if (!res.ok) throw new Error((json.error && json.error.message) || "Gemini API 呼叫失敗");
+          replyText = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text) || "未收到有效解析內容。";
+        } else {
+          var res2 = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + apiKey
+            },
+            body: JSON.stringify({
+              model: "llama-3.3-70b-versatile",
+              messages: [{ role: "user", content: prompt }],
+              temperature: 0.75
+            })
+          });
+          var json2 = await res2.json();
+          if (!res2.ok) throw new Error((json2.error && json2.error.message) || "Groq API 呼叫失敗");
+          replyText = (json2.choices && json2.choices[0] && json2.choices[0].message && json2.choices[0].message.content) || "未收到有效解析內容。";
+        }
+
+        aiOutput.textContent = replyText;
+      } catch (err) {
+        aiOutput.textContent = "❌ 解盤連線發生錯誤：" + err.message + "\n\n（小提醒：請確認 API Key 是否正確，或先使用「複製命盤給 AI 解析」按鈕貼到外部 AI 對話框。）";
+      } finally {
+        askBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("copyAiResultBtn").addEventListener("click", function() {
+      var text = document.getElementById("aiOutputText").textContent;
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast("✅ 已複製 AI 解盤結果！");
+        }).catch(function() {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    var apiModal = document.getElementById("apiModal");
+    var apiStatusDot = document.getElementById("apiStatusDot");
+
+    function updateApiStatus() {
+      var hasKey = !!(safeStorageGet("thai_graph_apikey") || "").trim();
+      apiStatusDot.classList.toggle("active", hasKey);
+    }
+
+    function openApiModal() {
+      document.getElementById("aiProvider").value = safeStorageGet("thai_graph_provider") || "gemini";
+      document.getElementById("apiKeyInput").value = safeStorageGet("thai_graph_apikey") || "";
+      apiModal.classList.remove("hidden");
+    }
+
+    document.getElementById("openApiModalBtn").addEventListener("click", openApiModal);
+    document.getElementById("closeModalBtn").addEventListener("click", function() { apiModal.classList.add("hidden"); });
+
+    document.getElementById("saveApiBtn").addEventListener("click", function() {
+      var p = document.getElementById("aiProvider").value;
+      var k = document.getElementById("apiKeyInput").value.trim();
+      safeStorageSet("thai_graph_provider", p);
+      safeStorageSet("thai_graph_apikey", k);
+      updateApiStatus();
+      apiModal.classList.add("hidden");
+      showToast(k ? "✅ API 設定已儲存於本機瀏覽器" : "ℹ️ 已清除 API Key");
+    });
+
+    document.getElementById("clearApiBtn").addEventListener("click", function() {
+      safeStorageRemove("thai_graph_apikey");
+      document.getElementById("apiKeyInput").value = "";
+      updateApiStatus();
+      showToast("🗑️ 已清除 API Key");
+    });
+
+    renderPickerState();
+    updateApiStatus();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>
