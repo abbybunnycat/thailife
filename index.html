@@ -774,7 +774,7 @@
     svg.innerHTML = html;
   }
 
-  function buildAiPrompt(data) {
+ function buildAiPrompt(data) {
     var palaceList = data.scores
       .map(function(s, i) { return (i + 1) + "." + PALACES[i] + "：" + s + "分"; })
       .join("、");
@@ -785,31 +785,47 @@
       .map(function(p) { return p.name + "(" + p.score + "分)"; })
       .join("、") || "無（最高9分）";
 
+    var midPalaces = data.scores
+      .map(function(s, i) { return { name: PALACES[i], score: s }; })
+      .filter(function(p) { return p.score >= 4 && p.score <= 9; })
+      .map(function(p) { return p.name + "(" + p.score + "分)"; })
+      .join("、") || "無";
+
     var lowPalaces = data.scores
       .map(function(s, i) { return { name: PALACES[i], score: s }; })
       .filter(function(p) { return p.score <= 3; })
       .map(function(p) { return p.name + "(" + p.score + "分)"; })
       .join("、") || "無（最低4分以上）";
 
-    return "請你扮演一位精通泰國傳統命理「泰式十二宮生命曲線（กราฟชีวิต / Thai Life Graph）」與靈動數起卦的資深占卜師，用溫暖、直白、不講空泛雞湯、具體務實的語氣，為以下問卜者解析命盤：\n\n" +
+    var birthYearNum = parseInt(String(data.dobStr).split("/")[0], 10);
+    var currentYear = new Date().getFullYear();
+    var approxAge = (!isNaN(birthYearNum)) ? (currentYear - birthYearNum) : "未知";
+    var y1 = currentYear + 1;
+    var y2 = currentYear + 2;
+    var y3 = currentYear + 3;
+
+    return "請你扮演一位穩重、務實、不講空泛雞湯的泰式十二宮生命曲線（กราฟชีวิต）解盤老師。請以「十二宮分數高低落差」與「人生階段」為核心來解析，語氣溫暖、清楚、具體，不要過度玄虛：\n\n" +
       "【問卜者基本資料】\n" +
       "- 姓名：" + data.name + "\n" +
-      "- 西元生日：" + data.dobStr + "（" + data.weekdayStr + "／泰曆" + data.thaiMonth + "月／生肖" + data.zodiacStr + "）\n" +
+      "- 西元生日：" + data.dobStr + "（約 " + approxAge + " 歲；" + data.weekdayStr + "／泰曆" + data.thaiMonth + "月／生肖" + data.zodiacStr + "）\n" +
       "- 出生地：" + data.place + "\n" +
       "- 詢問主題：" + data.topic + "\n" +
       "- 想問的問題：" + data.question + "\n\n" +
-      "【泰式十二宮生命曲線分數（滿分12分，1分為低谷）】\n" +
+      "【十二宮生命曲線分數（滿分12分，1分為低谷）】\n" +
       "- 完整十二宮：" + palaceList + "\n" +
-      "- 能量高峰宮位（10分以上）：" + highPalaces + "\n" +
-      "- 能量低谷警示宮位（3分以下）：" + lowPalaces + "\n\n" +
-      "【當下起卦：九宮選數順序（0~9依序選出9數）】\n" +
-      "- 靈動數序列：" + data.selectedNumbers.join(" → ") + "\n" +
-      "（第1數「" + data.selectedNumbers[0] + "」代表起心動念與現況主因，第5數「" + data.selectedNumbers[4] + "」代表核心轉折，第9數「" + data.selectedNumbers[8] + "」代表最終趨勢與結果）\n\n" +
-      "【請依以下架構提供解析】\n" +
-      "1. **命盤底氣總覽**：結合本命宮與整體紅線起伏，點出此人的核心特質與目前能量高低落差。\n" +
-      "2. **針對「" + data.topic + "」與問題的深度解答**：直接回應「" + data.question + "」，點出哪些高分宮位是神隊友、哪些低分宮位需要避坑。\n" +
-      "3. **九宮靈動數的當下啟示**：解讀「" + data.selectedNumbers[0] + " → " + data.selectedNumbers[4] + " → " + data.selectedNumbers[8] + "」這組數字流向傳達的行動訊號。\n" +
-      "4. **給問卜者的具體行動建議**：列出 2～3 點可立刻執行的趨吉避凶做法。";
+      "- 高分宮位（10分以上）：" + highPalaces + "\n" +
+      "- 中段宮位（4～9分）：" + midPalaces + "\n" +
+      "- 低分宮位（3分以下）：" + lowPalaces + "\n\n" +
+      "【輔助參考：九宮選數】\n" +
+      "- 選數序列：" + data.selectedNumbers.join("、") + "（僅作當下心境與補充提醒，重點仍放在十二宮分數與現實課題）\n\n" +
+      "【請依以下架構撰寫解析】\n" +
+      "1. **整體格局總覽**：先點出關鍵高分宮位與低分宮位的反差，說明目前最值得重視的人生重心與方向。\n" +
+      "2. **第一層 未來三年的事業與「" + data.topic + "」／問題解析**：結合相關宮位分數與當下年齡階段，直接回應「" + data.question + "」，給出務實做法。\n" +
+      "3. **第二層 正財與財務留存**：結合財富、機遇、損耗等宮位，提醒賺錢與守成／留存的平衡。\n" +
+      "4. **第三層 感情與家庭**：對照婚姻、幸福、家庭等宮位落差，提醒伴侶關係、家庭責任與個人感受的平衡。\n" +
+      "5. **第四層 健康與生活作息**：對照健康宮與身心狀態，提醒作息、保養與檢查。\n" +
+      "6. **第五層 未來三年發展方向（" + y1 + "年、" + y2 + "年、" + y3 + "年）**：分年列出階段重點，並註明這是依命盤特點整理的規劃參考。\n" +
+      "7. **老師最後給的總結**：用一句沉穩、有力量、能幫問卜者看清長遠選擇的結語收尾。";
   }
 
   function escapeHtml(str) {
